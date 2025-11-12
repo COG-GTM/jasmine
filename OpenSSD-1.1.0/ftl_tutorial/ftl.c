@@ -180,6 +180,12 @@ void ftl_read(UINT32 const lba, UINT32 const total_sectors)
 	UINT32 sect_offset 		= lba % SECTORS_PER_PAGE;	// sector offset within the page
 	UINT32 sectors_remain	= total_sectors;
 
+#if OPTION_UART_DEBUG
+	UINT32 start_time, elapsed_time;
+	start_interval_measurement(TIMER_CH2, TIMER_PRESCALE_0);
+	start_time = GET_TIMER_VALUE(TIMER_CH2);
+#endif
+
 	while (sectors_remain != 0)	// one page per iteration
 	{
 		if (sect_offset + sectors_remain < SECTORS_PER_PAGE)
@@ -265,6 +271,12 @@ void ftl_read(UINT32 const lba, UINT32 const total_sectors)
 		sectors_remain -= num_sectors_to_read;
 		lpage_addr++;
 	}
+
+#if OPTION_UART_DEBUG
+	elapsed_time = 0xFFFFFFFF - GET_TIMER_VALUE(TIMER_CH2);
+	elapsed_time = (UINT32)((UINT64)elapsed_time * 2 * 1000000 * PRESCALE_TO_DIV(TIMER_PRESCALE_0) / CLOCK_SPEED);
+	uart_printf("FTL_READ: lba=%u, sectors=%u, time=%u us", lba, total_sectors, elapsed_time);
+#endif
 }
 
 void ftl_write(UINT32 const lba, UINT32 const total_sectors)
@@ -274,6 +286,12 @@ void ftl_write(UINT32 const lba, UINT32 const total_sectors)
 	UINT32 lpage_addr	= lba / SECTORS_PER_PAGE;
 	UINT32 sect_offset	= lba % SECTORS_PER_PAGE;
 	UINT32 remain_sectors = total_sectors;
+
+#if OPTION_UART_DEBUG
+	UINT32 start_time, elapsed_time;
+	start_interval_measurement(TIMER_CH3, TIMER_PRESCALE_0);
+	start_time = GET_TIMER_VALUE(TIMER_CH3);
+#endif
 
 	while (remain_sectors != 0)
 	{
@@ -388,6 +406,12 @@ void ftl_write(UINT32 const lba, UINT32 const total_sectors)
 
 		g_ftl_write_buf_id = (g_ftl_write_buf_id + 1) % NUM_WR_BUFFERS;		// Circular buffer
 	}
+
+#if OPTION_UART_DEBUG
+	elapsed_time = 0xFFFFFFFF - GET_TIMER_VALUE(TIMER_CH3);
+	elapsed_time = (UINT32)((UINT64)elapsed_time * 2 * 1000000 * PRESCALE_TO_DIV(TIMER_PRESCALE_0) / CLOCK_SPEED);
+	uart_printf("FTL_WRITE: lba=%u, sectors=%u, time=%u us", lba, total_sectors, elapsed_time);
+#endif
 }
 
 void ftl_flush(void)
